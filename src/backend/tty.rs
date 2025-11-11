@@ -643,7 +643,7 @@ impl Tty {
             .map_err(|err| warn!("error initializing DRM leasing for {node}: {err:?}"))
             .ok();
 
-        let device = OutputDevice {
+        let mut device = OutputDevice {
             token,
             render_node,
             drm,
@@ -655,6 +655,14 @@ impl Tty {
             active_leases: Vec::new(),
             non_desktop_connectors: HashSet::new(),
         };
+        
+        // Activate the DRM device if the session is already active.
+        if self.session.is_active() {
+            if let Err(err) = device.drm.activate(true) {
+                warn!("error activating DRM device: {err:?}");
+            }
+        }
+       
         assert!(self.devices.insert(node, device).is_none());
 
         self.device_changed(device_id, niri);
